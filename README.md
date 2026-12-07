@@ -92,7 +92,7 @@ GitHub Actions CI 会在每次 push 时自动跑语法检查 + 敏感信息扫�
 ├── komari/container_probe.py # Komari 容器/宿主机探针（环境变量配置）
 ├── hindsight/size_monitor.py # Hindsight/PostgreSQL 体积监控
 ├── docs/gcp-e2-micro-free-tier.md # GCP e2-micro 免费层笔记
-├── docs/hermes-backup-notes.md # Hermes 备份笔记
+├── hermes/backup-notes.md # Hermes 备份笔记
 ├── docs/dedirock-10usd-vps-ops.md # DediRock 低价 VPS 运维笔记
 ├── pre_push_check.sh      # 推送前敏感信息扫描
 ├── .env.example           # 配置模板
