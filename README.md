@@ -65,8 +65,8 @@ bash run.sh tunnel example.com 443 8443
 bash run.sh search "QwenPaw latest version"
 
 # 直接用脚本（不经过 run.sh）
-bash check_socks5.sh
-python3 socks5_tunnel.py example.com 443 8443
+bash scripts/check_socks5.sh
+python3 scripts/socks5_tunnel.py example.com 443 8443
 ```
 
 ## 推送安全
@@ -82,38 +82,46 @@ GitHub Actions CI 会在每次 push 时自动跑语法检查 + 敏感信息扫�
 ## 文件结构
 
 ```
-├── run.sh                 # 统一入口
-├── socks5_tunnel.py       # 本地 SOCKS5 隧道（自动重连）
-├── ssh_proxy.py           # SSH ProxyCommand 经 SOCKS5 中继
-├── check_socks5.sh        # SOCKS5 代理检查
-├── check_vps.sh           # VPS 系统状态检查
-├── check_service.sh       # 远程 systemd 服务检查
-├── search_wrapper.sh      # 搜索 API 封装
-├── komari/container_probe.py # Komari 容器/宿主机探针（环境变量配置）
-├── hindsight/size_monitor.py # Hindsight/PostgreSQL 体积监控
-├── docs/gcp-e2-micro-free-tier.md # GCP e2-micro 免费层笔记
-├── hermes/backup-notes.md # Hermes 备份笔记
-├── docs/dedirock-10usd-vps-ops.md # DediRock 低价 VPS 运维笔记
-├── pre_push_check.sh      # 推送前敏感信息扫描
-├── .env.example           # 配置模板
-├── .gitignore             # Git 忽略规则
-├── .github/workflows/ci.yml  # CI（语法检查 + 敏感扫描）
+├── run.sh                         # 统一入口
+├── pre_push_check.sh              # 推送前敏感信息扫描
+├── scripts/                       # 通用检查与 SOCKS5 工具
+│   ├── check_socks5.sh
+│   ├── check_vps.sh
+│   ├── check_service.sh
+│   ├── search_wrapper.sh
+│   ├── socks5_tunnel.py
+│   └── ssh_proxy.py
+├── komari/container_probe.py      # Komari 容器/宿主机探针
+├── hindsight/size_monitor.py      # Hindsight/PostgreSQL 体积监控
+├── hermes/backup-notes.md         # Hermes 备份笔记
+├── openclaw/deployment-guide.md   # OpenClaw 部署运维手册
+├── openwebui/provider-ipv6-relay-fix.md
+├── docs/
+│   ├── dedirock-10usd-vps-ops.md  # 低价 VPS 运维笔记
+│   └── gcp-e2-micro-free-tier.md  # GCP e2-micro 免费层指南
+├── .env.example
+├── .github/workflows/             # CI 与 gitleaks
 ├── LICENSE
 └── README.md
 ```
 
-## 许可证
-
-MIT
 
 ## Komari 容器探针
 
-`komari/container_probe.py` 适用于 cgroup/`statvfs` 会暴露宿主机数值的容器/proot 环境。必填 `KOMARI_WS_BASE`、`KOMARI_TOKEN`；可选 `KOMARI_HOST_TOKEN`、`KOMARI_PING_TARGETS`、`CONTAINER_MEM_MB`、`CONTAINER_DISK_MB`、`CONTAINER_CORES`。
+`komari/container_probe.py` 适用于 cgroup/`statvfs` 会暴露宿主机数值的容器/proot 环境。必填 `KOMARI_WS_BASE`、`KOMARI_TOKEN`；可选 `KOMARI_HOST_TOKEN`、`KOMARI_PING_TARGETS`、`CONTAINER_MEM_MB`、`CONTAINER_DISK_MB`、`CONTAINER_CORES`；配额变量只在 cgroup/statvfs 暴露宿主机数值时填写。
 
 ## Hindsight 体积监控
 
-`hindsight/size_monitor.py` 只读查询 PostgreSQL 元数据。数据库连接走 `PGHOST`/`PGUSER`/`PGDATABASE`/`PGPASSWORD`，日志路径走 `HIN_LOG`；Telegram 告警可选配置 `NOTIFY_TG_TOKEN` 与 `NOTIFY_TG_CHAT_ID`。
+`hindsight/size_monitor.py` 只读查询 PostgreSQL 元数据。数据库连接走 `PGHOST`/`PGUSER`/`PGDATABASE`/`PGPASSWORD`，日志路径走 `HIN_LOG`；Telegram 告警可选配置 `NOTIFY_TG_TOKEN` 与 `NOTIFY_TG_CHAT_ID`；阈值可用 `HIN_MAX_DB_MB`、`HIN_MAX_7D_AVG`、`HIN_MAX_XDUP_PCT` 调整。
 
 ## 运维笔记
 
 - [US$10.88/年 VPS 能跑多少服务](docs/dedirock-10usd-vps-ops.md)：DediRock 1C/2GB/30GB 的实际服务分工、资源预算与迁移经验。
+- [GCP e2-micro 免费层指南](docs/gcp-e2-micro-free-tier.md)：区域、标准盘、外部 IPv4 与流量计费坑。
+- [Hermes 备份笔记](hermes/backup-notes.md)：原生备份、数据库 dump、对象存储与恢复演练。
+- [OpenClaw 部署运维手册](openclaw/deployment-guide.md)：低配部署历史踩坑与 2026-12 更新。
+- [OpenWebUI IPv6 中继修复](openwebui/provider-ipv6-relay-fix.md)：Docker 无 IPv6 出口时的受限 relay 方案。
+
+## 许可证
+
+MIT

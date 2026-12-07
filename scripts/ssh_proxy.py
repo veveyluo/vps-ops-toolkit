@@ -8,7 +8,11 @@ import os, socket, struct, sys, threading
 
 def socks5_connect(ph, pp, user, pw, dh, dp):
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if len(user.encode()) > 255 or len(pw.encode()) > 255 or len(dh.encode()) > 255:
+        raise ValueError("SOCKS5 fields exceed 255 bytes")
     s.settimeout(30); s.connect((ph, pp))
+    if len(user.encode()) > 255 or len(password.encode()) > 255 or len(dst_host.encode()) > 255:
+        raise ValueError("SOCKS5 fields exceed 255 bytes")
     s.sendall(b"\x05\x02\x00\x02")
     r = s.recv(2)
     if r[1] == 2:

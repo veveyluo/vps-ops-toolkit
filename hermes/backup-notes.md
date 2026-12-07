@@ -2,6 +2,7 @@
 
 > 2026-11-26 调研（三路并行：官方文档 / 通用备份工具 / 多 agent 共用场景）
 > 适用：小型 VPS，systemd --user 托管，S3 兼容对象存储
+> 更新：2026-12-07（补充实际迁移与离线副本经验）
 
 ## 0. 一句话结论
 
@@ -117,3 +118,13 @@ s3://<your-bucket>/host/YYYYMMDD/
 - Garage 官方 CLI 文档 <https://garagehq.deuxfleurs.fr/documentation/connect/cli/>
 - PostgreSQL 官方备份章节 <https://www.postgresql.org/docs/current/backup.html>
 - restic prune 内存问题 <https://forum.restic.net/t/restic-prune-runtime-out-of-memory/6902>
+## 10. 2026-12-07 实际迁移补充
+
+一次真实主机迁移验证了以下顺序：
+
+1. 先做应用级备份与数据库逻辑 dump，并记录校验和；不要只复制运行中的数据目录。
+2. 新机先恢复数据库与配置，再启动 gateway；旧机数据保留一段回滚期，不要迁移成功后立刻删除。
+3. 域名/Tunnel 切换后分别验证 API、消息通道、定时任务与备份任务，不能只看进程存活。
+4. 另留一份离线/异地副本；对象存储、源机与新机不能算三份独立备份。
+5. 备份包可能含配置与凭证，公开仓库只放方法，不放包、清单中的个人路径、桶名或账号标识。
+6. 临时迁移密钥与中间包在验证后清理；长期备份密钥单独保管并可轮换。

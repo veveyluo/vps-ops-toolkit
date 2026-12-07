@@ -6,36 +6,21 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Bash syntax check
-        run: |
-          for f in *.sh; do
-            echo "Checking $f..."
-            bash -n "$f"
-          done
-
+        run: find . -path ./.git -prune -o -name '*.sh' -type f -print0 | xargs -0 -r -n1 bash -n
       - name: Python syntax check
-        run: |
-          for f in *.py; do
-            echo "Checking $f..."
-            python3 -m py_compile "$f"
-          done
-
-      - name: Pre-push sensitive data check
-        run: |
-          chmod +x pre_push_check.sh
-          git add -A 2>/dev/null || true
-          bash pre_push_check.sh
-
-      - name: ShellCheck (if available)
-        run: |
-          if command -v shellcheck &>/dev/null; then
-            shellcheck -S warning *.sh
-          else
-            echo "shellcheck not installed, skipping"
-          fi
+        run: find . -path ./.git -prune -o -name '*.py' -type f -print0 | xargs -0 -r python3 -m py_compile
+      - name: Sensitive data check
+        run: bash pre_push_check.sh
+      - name: ShellCheck
+        run: find . -path ./.git -prune -o -name '*.sh' -type f -print0 | xargs -0 -r shellcheck -S warning

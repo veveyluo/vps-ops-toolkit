@@ -16,7 +16,7 @@ if [ ${#MISSING[@]} -gt 0 ]; then
 fi
 
 TEST_URL="${TEST_URL:-https://api.github.com/rate_limit}"
-PROXY="socks5h://${VPS_SOCKS_USER}:${VPS_SOCKS_PASS}@${VPS_HOST}:${VPS_SOCKS_PORT}"
+PROXY="socks5h://${VPS_HOST}:${VPS_SOCKS_PORT}"
 
 echo "=== SOCKS5: ${VPS_HOST}:${VPS_SOCKS_PORT} ==="
 
@@ -28,7 +28,7 @@ fi
 
 # 再测 SOCKS5 代理
 CODE=$(curl -s -o /dev/null -w "%{http_code}" \
-  --proxy "$PROXY" \
+  --proxy "$PROXY" --proxy-user "${VPS_SOCKS_USER}:${VPS_SOCKS_PASS}" \
   --max-time 20 \
   "$TEST_URL" 2>/dev/null) || CODE="000"
 

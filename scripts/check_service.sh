@@ -5,14 +5,16 @@ set -uo pipefail
 
 [ -n "${1:-}" ] || { echo "用法: check_service.sh <service-name>"; exit 2; }
 SERVICE="$1"
+[[ "$SERVICE" =~ ^[A-Za-z0-9@_.-]+$ ]] || { echo "FAIL: 服务名不合法"; exit 2; }
 [ -n "${VPS_HOST:-}" ] || { echo "FAIL: VPS_HOST 未设置"; exit 1; }
 : "${VPS_SSH_PORT:=22}"
 : "${VPS_SSH_USER:=root}"
 : "${VPS_SSH_KEY:=~/.ssh/id_ed25519}"
 case "$VPS_SSH_KEY" in ~*) VPS_SSH_KEY="${HOME}${VPS_SSH_KEY#\~}" ;; esac
 
+[ -f "$VPS_SSH_KEY" ] || { echo "FAIL: SSH 密钥不存在: $VPS_SSH_KEY"; exit 1; }
 SSH=(ssh -i "$VPS_SSH_KEY" -o IdentitiesOnly=yes -o BatchMode=yes
-  -o ConnectTimeout=15 -p "$VPS_SSH_PORT" "${VPS_SSH_USER}@${VPS_HOST}")
+  -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -p "$VPS_SSH_PORT" "${VPS_SSH_USER}@${VPS_HOST}")
 
 echo "=== Service: $SERVICE @ ${VPS_HOST} ==="
 

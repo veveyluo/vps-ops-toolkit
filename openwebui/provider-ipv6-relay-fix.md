@@ -6,7 +6,8 @@ OpenWebUI（Docker 容器）配置了 <PROVIDER_NAME> 区域节点的三个模�
 
 ## 环境
 
-- OpenWebUI v0.12.0，Docker 容器，1Panel 管理
+- 原始实测：OpenWebUI v0.12.0，Docker 容器，1Panel 管理
+- 更新：2026-12-07。后续部署已升至 v0.12.2；低内存机器给容器设明确内存上限，并监控 OOM/重启次数。
 - <PROVIDER_NAME> API base URL：`https://<<PROVIDER_NAME>_DOMAIN>/ai/llm/gw/v1`
 - 模型：`<MODEL_NAME>`、`<MODEL_NAME>`、`<MODEL_NAME>`
 
@@ -70,6 +71,8 @@ EOF
 systemctl daemon-reload
 systemctl enable --now <PROVIDER_NAME>-v6-relay
 ```
+
+> 安全要求：示例把 relay 监听在宿主机 443。必须用防火墙限制来源，只允许本机 Docker 网段/容器访问；不要把它变成公网开放转发。能绑定 Docker bridge 网关地址时优先绑定该地址，而不是 `0.0.0.0`。
 
 ### 步骤 2：修改 docker-compose.yml
 

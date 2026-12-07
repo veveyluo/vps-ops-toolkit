@@ -36,24 +36,24 @@ run_check() {
 
   case "$target" in
     socks5)
-      bash check_socks5.sh || fail=1
+      bash scripts/check_socks5.sh || fail=1
       ;;
     vps)
-      bash check_vps.sh || fail=1
+      bash scripts/check_vps.sh || fail=1
       ;;
     service)
       if [ -z "${2:-}" ]; then
         echo "用法: run.sh check service <service-name>"
         return 2
       fi
-      bash check_service.sh "$2" || fail=1
+      bash scripts/check_service.sh "$2" || fail=1
       ;;
     all)
       echo "========== 全部检查 =========="
       echo ""
-      bash check_socks5.sh 2>&1 || fail=1
+      bash scripts/check_socks5.sh 2>&1 || fail=1
       echo ""
-      bash check_vps.sh 2>&1 || fail=1
+      bash scripts/check_vps.sh 2>&1 || fail=1
       echo ""
       echo "========== 检查完成 (退出码: $fail) =========="
       ;;
@@ -71,12 +71,12 @@ run_tunnel() {
   local port="${2:-443}"
   local listen="${3:-8443}"
   echo "启动隧道: 127.0.0.1:${listen} -> ${host}:${port}"
-  python3 socks5_tunnel.py "$host" "$port" "$listen"
+  python3 scripts/socks5_tunnel.py "$host" "$port" "$listen"
 }
 
 run_search() {
-  local query="${1:?用法: run.sh search <query>}"
-  bash search_wrapper.sh "$query"
+  [ "$#" -gt 0 ] || { echo "用法: run.sh search <query>"; return 2; }
+  bash scripts/search_wrapper.sh "$*"
 }
 
 case "${1:-help}" in
@@ -84,7 +84,7 @@ case "${1:-help}" in
   tunnel) shift; run_tunnel "$@" ;;
   search) shift; run_search "$@" ;;
   deps)   check_deps ;;
-  help|*)
+  help)
     echo "VPS Ops Toolkit"
     echo ""
     echo "用法: bash run.sh <command> [args]"
@@ -96,4 +96,5 @@ case "${1:-help}" in
     echo "  deps                                    检查依赖"
     echo "  help                                    显示此帮助"
     ;;
+  *) echo "未知命令: $1"; echo "用法: bash run.sh help"; exit 2 ;;
 esac

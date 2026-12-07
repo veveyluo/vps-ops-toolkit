@@ -5,8 +5,9 @@
   时间 | memory_units 行数 | memory_units 体积 | 库总体积 | 磁盘剩余
 
 超阈值时可经 Telegram Bot 推送（需配置环境变量）：
-  - memory_units 行数 > 50000
-  - 库总体积 > 2 GB
+  - 库总体积 > HIN_MAX_DB_MB（默认 1024 MB）
+  - 近 7 天日均写入 > HIN_MAX_7D_AVG（默认 1500）
+  - 跨 session 重复占比 > HIN_MAX_XDUP_PCT（默认 5%）
 
 设计纪律：只查 pg_class / pg_stat 元数据 + count(*)，不碰向量、不做两两比较。
 """
@@ -19,10 +20,9 @@ PSQL = os.environ.get("PSQL_BIN", "psql")
 ENV = {**os.environ, "PATH": os.environ.get("PATH", "/usr/bin:/bin")}
 LOG = os.environ.get("HIN_LOG", "hin_size_monitor.log")
 
-MAX_ROWS = None          # 不用条数硬阈值
-MAX_DB_MB = 1024         # 库体积 > 1 GB 告警
+MAX_DB_MB = int(os.environ.get("HIN_MAX_DB_MB", "1024"))
 MAX_7D_AVG = int(os.environ.get("HIN_MAX_7D_AVG", "1500"))
-CROSS_DUP_PCT = 5        # 跨 session 重复占比 > 5% 告警
+CROSS_DUP_PCT = float(os.environ.get("HIN_MAX_XDUP_PCT", "5"))
 
 
 def cross_session_dup():
@@ -95,7 +95,8 @@ def main():
     line = (f"{ts} | units={rows} | mu={mu_mb}MB | db={db_mb}MB | avg7d={avg7} | "
             f"xdup={dup_rows}({dup_pct}%,{dup_groups}组) | disk_free={free}")
     print(line)
-    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    log_dir = os.path.dirname(os.path.abspath(LOG))
+    os.makedirs(log_dir, exist_ok=True)
     with open(LOG, "a", encoding="utf-8") as f:
         f.write(line + "\n")
 

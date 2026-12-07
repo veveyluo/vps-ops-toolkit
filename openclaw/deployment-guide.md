@@ -1,7 +1,8 @@
 # OpenClaw 部署运维手册
 
 > 记录 OpenClaw 在 GCP VPS 上的完整部署过程、踩过的所有坑、以及最终可用配置。
-> 日期：2026-10-15（第二版） | OpenClaw 版本：2026.9.2 | VPS：GCP e2-micro (958MB RAM)
+> 原始实测：2026-10-15 | 当时 OpenClaw：2026.9.2 | VPS：GCP e2-micro (958MB RAM)
+> 更新：2026-12-07。本文保留历史踩坑；新部署先核对当前版本文档，不要照抄旧模型/provider 配置。
 
 ---
 
@@ -605,3 +606,11 @@ sudo systemctl restart openclaw
 ---
 
 *文档维护：AI 助手 | 最后更新：2026-10-15 v3*
+
+## 2026-12-07 更新：插件、内存与远程 UI
+
+- 另一套 2026.12.3 部署实测：禁用大量未用插件、收窄技能后，Gateway RSS 没有明显下降；核心 worker/isolate 才是主要内存来源。低配机器不能指望只靠关插件解决内存。
+- 升级或改插件前先备份配置并设为仅本人可读；重启后验证渠道 enabled/configured/running 与真实回复，不能只看进程。
+- Control UI 远程访问应让 Gateway 只监听 loopback，经受控隧道/反向代理暴露；只信任本机代理，并使用 token/设备审批。不要把 Gateway 端口直接公开。
+- 消息渠道的 typing 状态可能在 Gateway 重启时中断；判断是否卡住要同时看入站记录、模型调用与出站结果。
+- 模型目录、provider 名称与上下文上限变化很快；本文的免费模型表只代表 2026-10 实测。

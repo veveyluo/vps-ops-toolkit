@@ -3,6 +3,7 @@
 
 Configuration is via environment variables; see README.md."""
 import base64, json, os, platform, socket, ssl, struct, subprocess, sys, time
+from urllib.parse import urlsplit
 import threading
 
 def note(msg):
@@ -87,9 +88,9 @@ KM_URL_HOST = (KM_BASE + _host_token) if _host_token else ''
 # Optional latency targets: comma-separated hostnames/IPs, e.g. "dns.example.com,example.com"
 KM_PING = [(i + 1, h.strip(), 0) for i, h in enumerate(os.environ.get('KOMARI_PING_TARGETS', '').split(',')) if h.strip()]
 # Quota fallbacks for proot/container environments where cgroup/statvfs expose host values.
-REAL_MEM_MB = int(os.environ.get('CONTAINER_MEM_MB', '4096'))
-REAL_DISK_MB = int(os.environ.get('CONTAINER_DISK_MB', '15360'))
-REAL_CORES = int(os.environ.get('CONTAINER_CORES', '1'))
+REAL_MEM_MB = int(os.environ.get('CONTAINER_MEM_MB', '0'))
+REAL_DISK_MB = int(os.environ.get('CONTAINER_DISK_MB', '0'))
+REAL_CORES = float(os.environ.get('CONTAINER_CORES', '0'))
 KM_START = time.time()
 
 def _cg(name):
@@ -109,13 +110,12 @@ def _cg(name):
 
 def _meminfo():
     """返回 (总额, 已用)，单位字节。总额读 cgroup 上限，已用取 cgroup。"""
-    total = _cg('memory.max') or REAL_MEM_MB * 1024 * 1024
+    total = _cg('memory.max') or REAL_MEM_MB * 1024 * 1024 or _host_mem()[0]
     used = _cg('memory.current') or 0
     return total, used
 
 
 # 容器根文件系统按配额统计；用 -x 不跨挂载点，排除 bind mount。
-# 用 -x 不跨挂载点，排除 bind mount。
 _DISK_PATHS = ('/',)
 
 
@@ -127,7 +127,7 @@ def _disk():
     已用 = 各可写目录的实际占用之和（du 会去重硬链接）。
     ⚠️ du 在 proot 下要 16 秒，绝不能每轮调用——缓存 300 秒，否则上报
     间隔被拖到 16 秒，面板上流量数字跳动明显比官方 Go agent 慢。"""
-    total = REAL_DISK_MB * 1024 * 1024
+    total = REAL_DISK_MB * 1024 * 1024 or _host_disk()[0]
     now_t = time.time()
     if now_t - _DISK_CACHE['ts'] < 300 and _DISK_CACHE['val'][0]:
         return _DISK_CACHE['val']
@@ -145,7 +145,7 @@ def _disk():
             used_kb = sum(int(l.split('\t')[0]) for l in out.decode('utf-8', 'ignore').splitlines() if '\t' in l)
     except Exception:
         pass
-    val = (total, min(used_kb * 1024, total))
+    val = (total, min(used_kb * 1024, total) if total else used_kb * 1024)
     _DISK_CACHE['ts'] = now_t
     _DISK_CACHE['val'] = val
     return val
@@ -385,8 +385,14 @@ def _handle(opcode, data, sock):
         raise ConnectionError('server close')
     if opcode == 0x9:
         mask = os.urandom(4)
-        sock.sendall(bytes([0x8A, 0x80 | len(data)]) + mask
-                     + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
+        payload = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+        if len(data) < 126:
+            hdr = bytes([0x8A, 0x80 | len(data)])
+        elif len(data) < 65536:
+            hdr = bytes([0x8A, 0x80 | 126]) + len(data).to_bytes(2, 'big')
+        else:
+            hdr = bytes([0x8A, 0x80 | 127]) + len(data).to_bytes(8, 'big')
+        sock.sendall(hdr + mask + payload)
         return
     if opcode not in (0x1, 0x2) or not data:
         return
@@ -422,11 +428,16 @@ def monitor_loop(url, collect, label=''):
     while True:
         sock = None
         try:
-            host = url.split('://')[1].split('/')[0]
-            path = '/' + url.split('/', 3)[3]
-            sock = _ssl_ctx().wrap_socket(
-                socket.create_connection((host, 443), timeout=15),
-                server_hostname=host)
+            parts = urlsplit(url)
+            if parts.scheme not in ('ws', 'wss') or not parts.hostname:
+                raise ValueError('KOMARI_WS_BASE must be a ws:// or wss:// URL')
+            host = parts.hostname
+            port = parts.port or (443 if parts.scheme == 'wss' else 80)
+            path = parts.path or '/'
+            if parts.query:
+                path += '?' + parts.query
+            raw = socket.create_connection((host, port), timeout=15)
+            sock = _ssl_ctx().wrap_socket(raw, server_hostname=host) if parts.scheme == 'wss' else raw
             sock.settimeout(15)
             key = base64.b64encode(os.urandom(16)).decode()
             sock.sendall((
@@ -451,9 +462,9 @@ def monitor_loop(url, collect, label=''):
                 cores = _host_cores()
                 vtype, ver = 'physical', 'wk-1'
             else:
-                total_mem = _cg('memory.max') or REAL_MEM_MB * 1024 * 1024
-                total_disk = REAL_DISK_MB * 1024 * 1024
-                cores = _cpu_cores()
+                total_mem = _cg('memory.max') or REAL_MEM_MB * 1024 * 1024 or _host_mem()[0]
+                total_disk = REAL_DISK_MB * 1024 * 1024 or _host_disk()[0]
+                cores = REAL_CORES or _cpu_cores()
                 vtype, ver = 'container', 'wk-1'
             sock.sendall(_ws_frame({'jsonrpc': '2.0', 'id': 'bi',
                 'method': 'agent.basicInfo', 'params': {'info': {
@@ -486,7 +497,7 @@ def monitor_loop(url, collect, label=''):
                     mt, mu = _meminfo()
                     dt_, du = _disk()
                     sw = _swap()
-                    # 宿主 loadavg 是整台共享机的（实测 293/431/367），
+                    # 宿主 loadavg 是整台共享机的，
                     # 直接塞给 1 核容器完全对不上；按配额折算的用量做 EWMA，
                     # 1/5/15 分钟三个值都有真实动态，不再写死 0。
                     ld = _load_ewma(cpu / 100.0 * cores)
@@ -499,7 +510,7 @@ def monitor_loop(url, collect, label=''):
                     if delta > 0:
                         up = max(0, int((tx - _state['rx']) / delta))
                         down = max(0, int((rx - _state['tx']) / delta))
-                _state.update(rx=tx, tx=rx, ts=now)
+                _state.update(rx=rx, tx=tx, ts=now)
 
                 sock.sendall(_ws_frame({'jsonrpc': '2.0', 'id': 'r%d' % seq,
                     'method': 'agent.report', 'params': {'report': {

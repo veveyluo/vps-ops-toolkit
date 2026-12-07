@@ -11,6 +11,8 @@ def socks5_connect(proxy_host, proxy_port, user, password, dst_host, dst_port):
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.settimeout(30)
     s.connect((proxy_host, proxy_port))
+    if len(user.encode()) > 255 or len(password.encode()) > 255 or len(dst_host.encode()) > 255:
+        raise ValueError("SOCKS5 fields exceed 255 bytes")
     s.sendall(b"\x05\x02\x00\x02")
     resp = s.recv(2)
     if resp[1] == 2:
