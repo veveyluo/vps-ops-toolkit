@@ -98,7 +98,8 @@ GitHub Actions CI 会在每次 push 时自动跑语法检查 + 敏感信息扫�
 ├── openwebui/provider-ipv6-relay-fix.md
 ├── docs/
 │   ├── dedirock-10usd-vps-ops.md  # 低价 VPS 运维笔记
-│   └── gcp-e2-micro-free-tier.md  # GCP e2-micro 免费层指南
+│   ├── gcp-e2-micro-free-tier.md  # GCP e2-micro 免费层指南
+│   └── rustdesk-hackintosh-tailscale.md  # RustDesk 黑苹果直连运维
 ├── .env.example
 ├── .github/workflows/             # CI 与 gitleaks
 ├── LICENSE
@@ -118,6 +119,7 @@ GitHub Actions CI 会在每次 push 时自动跑语法检查 + 敏感信息扫�
 
 - [US$10.88/年 VPS 能跑多少服务](docs/dedirock-10usd-vps-ops.md)：DediRock 1C/2GB/30GB 的实际服务分工、资源预算与迁移经验。
 - [GCP e2-micro 免费层指南](docs/gcp-e2-micro-free-tier.md)：区域、标准盘、外部 IPv4 与流量计费坑。
+- [RustDesk 控制黑苹果](docs/rustdesk-hackintosh-tailscale.md)：Tailscale 直连、VP8 编码、键盘映射、隐私模式与崩溃自愈。
 - [Hermes 备份笔记](hermes/backup-notes.md)：原生备份、数据库 dump、对象存储与恢复演练。
 - [OpenClaw 部署运维手册](openclaw/deployment-guide.md)：低配部署历史踩坑与 2026-12 更新。
 - [OpenWebUI IPv6 中继修复](openwebui/provider-ipv6-relay-fix.md)：Docker 无 IPv6 出口时的受限 relay 方案。
