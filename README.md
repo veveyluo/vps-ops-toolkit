@@ -1,6 +1,6 @@
 # VPS Ops Toolkit
 
-通用 VPS 运维工具集：SOCKS5 代理隧道、基础设施健康检查、搜索 API 封装。
+通用 VPS 运维工具集：SOCKS5 代理隧道、基础设施健康检查、搜索 API 封装、Komari 容器探针、Hindsight 体积监控与运维笔记。
 
 所有凭据通过环境变量或 `.env` 文件加载，**无任何硬编码**。
 
@@ -89,6 +89,10 @@ GitHub Actions CI 会在每次 push 时自动跑语法检查 + 敏感信息扫�
 ├── check_vps.sh           # VPS 系统状态检查
 ├── check_service.sh       # 远程 systemd 服务检查
 ├── search_wrapper.sh      # 搜索 API 封装
+├── komari/container_probe.py # Komari 容器/宿主机探针（环境变量配置）
+├── hindsight/size_monitor.py # Hindsight/PostgreSQL 体积监控
+├── docs/gcp-e2-micro-free-tier.md # GCP e2-micro 免费层笔记
+├── docs/hermes-backup-notes.md # Hermes 备份笔记
 ├── pre_push_check.sh      # 推送前敏感信息扫描
 ├── .env.example           # 配置模板
 ├── .gitignore             # Git 忽略规则
@@ -100,3 +104,11 @@ GitHub Actions CI 会在每次 push 时自动跑语法检查 + 敏感信息扫�
 ## 许可证
 
 MIT
+
+## Komari 容器探针
+
+`komari/container_probe.py` 适用于 cgroup/`statvfs` 会暴露宿主机数值的容器/proot 环境。必填 `KOMARI_WS_BASE`、`KOMARI_TOKEN`；可选 `KOMARI_HOST_TOKEN`、`KOMARI_PING_TARGETS`、`CONTAINER_MEM_MB`、`CONTAINER_DISK_MB`、`CONTAINER_CORES`。
+
+## Hindsight 体积监控
+
+`hindsight/size_monitor.py` 只读查询 PostgreSQL 元数据。数据库连接走 `PGHOST`/`PGUSER`/`PGDATABASE`/`PGPASSWORD`，日志路径走 `HIN_LOG`；Telegram 告警可选配置 `NOTIFY_TG_TOKEN` 与 `NOTIFY_TG_CHAT_ID`。
