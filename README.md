@@ -93,6 +93,7 @@ GitHub Actions CI 会在每次 push 时自动跑语法检查 + 敏感信息扫�
 ├── hindsight/size_monitor.py # Hindsight/PostgreSQL 体积监控
 ├── docs/gcp-e2-micro-free-tier.md # GCP e2-micro 免费层笔记
 ├── docs/hermes-backup-notes.md # Hermes 备份笔记
+├── docs/dedirock-10usd-vps-ops.md # DediRock 低价 VPS 运维笔记
 ├── pre_push_check.sh      # 推送前敏感信息扫描
 ├── .env.example           # 配置模板
 ├── .gitignore             # Git 忽略规则
@@ -112,3 +113,7 @@ MIT
 ## Hindsight 体积监控
 
 `hindsight/size_monitor.py` 只读查询 PostgreSQL 元数据。数据库连接走 `PGHOST`/`PGUSER`/`PGDATABASE`/`PGPASSWORD`，日志路径走 `HIN_LOG`；Telegram 告警可选配置 `NOTIFY_TG_TOKEN` 与 `NOTIFY_TG_CHAT_ID`。
+
+## 运维笔记
+
+- [US$10.88/年 VPS 能跑多少服务](docs/dedirock-10usd-vps-ops.md)：DediRock 1C/2GB/30GB 的实际服务分工、资源预算与迁移经验。
